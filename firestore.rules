@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: products
+    // Document ID: auto-generated
+    // Fields:
+    //   - name_cn, name_en: string (required)
+    //   - description_cn, description_en: string (required)
+    //   - imageUrl: string (required, uri)
+    //   - detailImageUrl: string (optional, uri)
+    //   - specs_cn, specs_en: string (optional)
+    //   - order: number (optional)
+    //   - createdAt: timestamp (optional)
+    //
+    // Collection: leads
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1-100 chars)
+    //   - phone: string (required, 5-20 chars)
+    //   - company: string (required, 1-200 chars)
+    //   - productId: string (optional)
+    //   - productName: string (optional)
+    //   - status: string (required, enum: ['new', 'contacted', 'closed'])
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: config
+    // Document ID: 'main'
+    // Fields:
+    //   - bannerTitle_cn, bannerTitle_en: string
+    //   - bannerSubtitle_cn, bannerSubtitle_en: string
+    //   - bannerImageUrl: string (uri)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "lansummer2026@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Validators
+    // ===============================================================
+    function isValidProduct(data) {
+      return data.name_cn is string && data.name_cn.size() > 0 && data.name_cn.size() < 200 &&
+             data.name_en is string && data.name_en.size() > 0 && data.name_en.size() < 200 &&
+             data.description_cn is string && data.description_cn.size() < 2000 &&
+             data.description_en is string && data.description_en.size() < 2000 &&
+             isValidUrl(data.imageUrl);
+    }
+
+    function isValidLead(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() >= 5 && data.phone.size() < 20 &&
+             data.company is string && data.company.size() > 0 && data.company.size() < 200 &&
+             data.status in ['new', 'contacted', 'closed'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    // Products: Public read, Admin write
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    // Leads: Public create, Admin read/update/delete
+    match /leads/{leadId} {
+      allow create: if isValidLead(request.resource.data);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Config: Public read, Admin write
+    match /config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Users: Admin only
+    match /users/{userId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

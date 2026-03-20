@@ -1,0 +1,65 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product offered by One Fish Co., Ltd.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name_cn": { "type": "string" },
+        "name_en": { "type": "string" },
+        "description_cn": { "type": "string" },
+        "description_en": { "type": "string" },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "detailImageUrl": { "type": "string", "format": "uri" },
+        "specs_cn": { "type": "string" },
+        "specs_en": { "type": "string" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name_cn", "name_en", "description_cn", "description_en", "imageUrl"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "A customer inquiry lead.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "company": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "status": { "type": "string", "enum": ["new", "contacted", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "company", "createdAt"]
+    },
+    "Config": {
+      "title": "Config",
+      "description": "Website configuration (Banner, etc.)",
+      "type": "object",
+      "properties": {
+        "bannerTitle_cn": { "type": "string" },
+        "bannerTitle_en": { "type": "string" },
+        "bannerSubtitle_cn": { "type": "string" },
+        "bannerSubtitle_en": { "type": "string" },
+        "bannerImageUrl": { "type": "string", "format": "uri" }
+      }
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of products."
+    },
+    "/leads/{leadId}": {
+      "schema": "Lead",
+      "description": "Collection of customer leads."
+    },
+    "/config/{configId}": {
+      "schema": "Config",
+      "description": "Global website configuration."
+    }
+  }
+}
